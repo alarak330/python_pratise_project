@@ -16,7 +16,7 @@ class Scanner:
         self.file_types: Dict[str, str] = {}
         self.largest_file: Tuple[str, int] = ("", 0)
         self.oldest_file: Tuple[str, float] = ("", float('inf'))
-        self.file_error_counter: int
+        self.file_error_count: int = 0
 
     def __scan_dir_file(self) -> None:
         """
@@ -44,7 +44,7 @@ class Scanner:
                     self.file_types[file] = str(search(r"\w+$", file).group())
                     self.__scan_files_report(file, stat_info)
             except OSError:
-                self.file_error_counter += 1
+                self.file_error_count += 1
                 continue
 
         print("=" * 100)
@@ -101,6 +101,7 @@ class Scanner:
         else:
             print(f"largest_file:{self.largest_file[0]} : {round(self.largest_file[1] / pow(1024, 3), 2)}GB\n"
                   f"oldest_file:{self.oldest_file[0]} : {datetime.fromtimestamp(self.oldest_file[1]).strftime('%Y-%m-%d %H:%M')}")
+        print(f"Numbers of Error:{self.file_error_count}")
         print("=" * 100)
         self.__scan_sec_level_dir()
 
