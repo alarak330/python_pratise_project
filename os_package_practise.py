@@ -7,17 +7,20 @@ from typing import Dict, AnyStr, Tuple
 
 
 # "D:\University"
+
 class Scanner:
-    total_files: int = 0
-    total_size: int = 0
-    file_types: Dict[str, str] = {}
-    largest_file: Tuple[str, int] = ("", 0)
-    oldest_file: Tuple[str, float] = ("", float('inf'))
+
 
     def __init__(self, base_path: AnyStr = "."):
         self.base_path = os.path.abspath(base_path)
+        self.total_files: int = 0
+        self.total_size: int = 0
+        self.file_types: Dict[str, str] = {}
+        self.largest_file: Tuple[str, int] = ("", 0)
+        self.oldest_file: Tuple[str, float] = ("", float('inf'))
+        self.file_error_counter: int
 
-    def scan_dic(self) -> None:
+    def __scan_dir_file(self) -> None:
         """
         traversal dic, get basic_information of files in dic
         basic_information include:
@@ -31,24 +34,27 @@ class Scanner:
         start_time = time()
         for file in os.listdir(self.base_path):
             curr_file_path = fix_to_path(os.path.abspath(self.base_path+'/'+file))
-            if os.path.isfile(curr_file_path):
-                print(f"f_name:\t{file}")
-                stat_info = os.lstat(curr_file_path)
-                # count total files
-                self.total_files += 1
-                # record largest file
-                if stat_info.st_size > self.largest_file[1]:
-                    self.largest_file = (file, stat_info.st_size)
-                # count total size
-                self.total_size += stat_info.st_size
-                # record oldest file
-                if stat_info.st_mtime < self.oldest_file[1]:
-                    self.oldest_file = (file, stat_info.st_mtime)
-                # record file type
-                self.file_types[file] = str(search(r"\w+$", file).group())
-                print(f"file type:{self.file_types[file]}")
-                print(f"file size:{round(stat_info.st_size/ pow(1024,2),2)}MB" ,end = "\n")
-                print(f"used time:{datetime.fromtimestamp(stat_info.st_mtime).strftime('%Y-%m-%d %H:%M')}")
+            stat_info = os.lstat(curr_file_path)
+            try:
+                if os.path.isfile(curr_file_path):
+
+
+                    # count total files
+                    self.total_files += 1
+                    # record largest file
+                    if stat_info.st_size > self.largest_file[1]:
+                        self.largest_file = (file, stat_info.st_size)
+                    # count total size
+                    self.total_size += stat_info.st_size
+                    # record oldest file
+                    if stat_info.st_mtime < self.oldest_file[1]:
+                        self.oldest_file = (file, stat_info.st_mtime)
+                    # record file type
+                    self.file_types[file] = str(search(r"\w+$", file).group())
+                    self.__scan_files_report(file, stat_info)
+            except OSError:
+                self.file_error_counter += 1
+                continue
 
         # for file in os.listdir(self.base_path):
         #     curr_file_path= fix_to_path(os.path.abspath(self.base_path + '/' + file))
@@ -56,11 +62,41 @@ class Scanner:
         #         print(f"d_name:\t\t{file}")
         print("=" * 100)
         print(f"use:{round(time() - start_time, 2)} seconds")
-    def scan_report(self):
-        self.scan_dic()
-        print(f"total_files:{self.total_files}\n"
-              f"total_size:\t{round(self.total_size / pow(1024,2),2)}MB\n")
 
+    def __scan_files_report(self,file,stat_info) -> None:
+        print(f"f_name:\t{file}")
+        print(f"file type:{self.file_types[file]}")
+        if stat_info.st_size < 1073741824:
+            print(f"file size:{round(stat_info.st_size / pow(1024, 2), 2)}MB", end="\n")
+        else:
+            print(f"file size:{round(stat_info.st_size / pow(1024, 3), 2)}GB", end="\n")
+        print(f"used time:{datetime.fromtimestamp(stat_info.st_mtime).strftime('%Y-%m-%d %H:%M')}\n")
+
+
+    def __scan_sec_level_dir(self):
+        for dir in os.listdir(self.base_path):
+            curr_file_path = fix_to_path(os.path.abspath(self.base_path+'/'+dir))
+            if os.path.isdir(curr_file_path):
+                print(f"dir_name:\t{dir}")
+
+    def generate_scan_report(self) -> None:
+        """
+        generate scan report from dic
+        :return:None
+        """
+        self.__scan_dir_file()
+        print(f"total_files:{self.total_files}")
+        if self.total_size < 1073741824:
+            print(f"file size:{round(self.total_size / pow(1024, 2), 2)}MB")
+        else:
+            print(f"file size:{round(self.total_size / pow(1024, 3), 2)}GB")
+        if self.largest_file[1] < 1073741824:
+            print(f"largest_file:{self.largest_file[0]} : {round(self.largest_file[1]/ pow(1024,2),2)}MB\n")
+        else:
+            print(f"largest_file:{self.largest_file[0]} : {round(self.largest_file[1] / pow(1024, 3), 2)}GB\n"
+              f"oldest_file:{self.oldest_file[0]} : {datetime.fromtimestamp(self.oldest_file[1]).strftime('%Y-%m-%d %H:%M')}")
+        print("=" * 100)
+        self.__scan_sec_level_dir()
 
 def fix_to_path(path: str) -> str:
     path = sub(r"\\", "/", path)
@@ -75,7 +111,7 @@ def main():
     else:
         print("\nerror, use default path (D:/)")
         scan = Scanner("D:/")
-    scan.scan_report()
+    scan.generate_scan_report()
 
 
 if __name__ == "__main__":
