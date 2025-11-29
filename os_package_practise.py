@@ -46,9 +46,9 @@ class Scanner:
             except OSError:
                 self.file_error_count += 1
                 continue
-
-        print("=" * 100)
         print(f"use:{round(time() - start_time, 2)} seconds")
+        print("=" * 100)
+
 
     def __scan_files_report(self, file: str, stat_info) -> None:
         """
