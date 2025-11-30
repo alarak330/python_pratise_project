@@ -1,8 +1,8 @@
 import os
-from re import sub, search
-from math import pow
-from time import time
 from datetime import datetime
+from math import pow
+from re import sub, search
+from time import time
 from typing import Dict, AnyStr, Tuple
 
 
